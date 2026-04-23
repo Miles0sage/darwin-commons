@@ -1,0 +1,39 @@
+name: Update Counter
+on:
+  push:
+    paths: [fingerprints.jsonl]
+  schedule:
+    - cron: '0 */4 * * *'
+  workflow_dispatch:
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update README counter
+        run: |
+          COUNT=$(wc -l < fingerprints.jsonl | tr -d ' ')
+          python3 - <<EOF
+          import re, pathlib
+          r = pathlib.Path('README.md')
+          t = r.read_text()
+          t = re.sub(
+              r'<!-- COUNTER_START -->.*?<!-- COUNTER_END -->',
+              f'<!-- COUNTER_START -->\n**Fingerprints: {$COUNT}**\n<!-- COUNTER_END -->',
+              t,
+              flags=re.S,
+          )
+          r.write_text(t)
+          EOF
+          git config user.email "darwin-commons-bot@users.noreply.github.com"
+          git config user.name  "darwin-commons-bot"
+          if ! git diff --quiet README.md; then
+              git add README.md
+              git commit -m "counter: $COUNT fingerprints"
+              git push
+          else
+              echo "README counter already up to date"
+          fi
