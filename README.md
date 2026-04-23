@@ -6,7 +6,7 @@ Every entry is a tuple: `(traceback_fingerprint, error_class, cached_transformer
 
 ## Live status
 <!-- COUNTER_START -->
-**Fingerprints: 0**
+**Fingerprints: 20**
 <!-- COUNTER_END -->
 
 ## What this is
