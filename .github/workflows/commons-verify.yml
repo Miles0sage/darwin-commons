@@ -1,0 +1,38 @@
+name: Commons Verify
+on: [push, pull_request]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install deps
+        run: pip install libcst
+      - name: Verify each fingerprint entry
+        run: |
+          python3 - <<'EOF'
+          import json, sys, pathlib, libcst as cst
+          fp_file = pathlib.Path('fingerprints.jsonl')
+          if not fp_file.exists() or fp_file.stat().st_size == 0:
+              print('no entries; skip'); sys.exit(0)
+          ok = 0; bad = 0
+          for i, line in enumerate(fp_file.read_text().splitlines()):
+              if not line.strip(): continue
+              try:
+                  e = json.loads(line)
+              except Exception as ex:
+                  print(f'[{i}] bad JSON: {ex}'); bad += 1; continue
+              tp = pathlib.Path(e.get('transformer_path',''))
+              if not tp.exists():
+                  print(f'[{i}] missing transformer at {tp}'); bad += 1; continue
+              try:
+                  cst.parse_module(tp.read_text())
+              except Exception as ex:
+                  print(f'[{i}] transformer did not parse: {ex}'); bad += 1; continue
+              ok += 1
+          print(f'{ok} ok, {bad} bad')
+          sys.exit(0 if bad == 0 else 1)
+          EOF
